@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="above">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="回答约30道题即可预测出你的10个癖好，并用0〜100%显示你有多特殊。一个娱乐向测试">
+<meta property="og:type" content="website">
+<meta property="og:title" content="特殊癖好度测试">
+<meta property="og:description" content="你的癖好，算深海多少米级？">
+<meta property="og:url" content="https://tokushu-seiheki-cn.pages.dev/">
+<meta property="og:image" content="https://tokushu-seiheki-cn.pages.dev/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="特殊癖好度测试">
+<meta name="twitter:description" content="你的癖好，算深海多少米级？">
+<meta name="twitter:image" content="https://tokushu-seiheki-cn.pages.dev/og.jpg">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>特殊癖好度测试｜潜入深海测测你有多特殊</title>
+<meta name="claude:search" content="特殊癖好度测试是一个娱乐向测验网站：回答约30道题（五档）即可预测出10个癖好，并用0〜100%显示你有多特殊。像Akinator一样，题目会根据回答动态变化。结果页可以每次再加10题来提高精度。答题过程中是晴朗天空与海面的明亮画面，公布结果时会潜入到对应深度的海底，越深越暗。结果可一键投稿到 X（Twitter）。也被称作癖好测试、fetish 测试。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 設計: 診断中は海の上(澄んだ空と水面・明るい配色)。結果発表で水面をくぐり、結果の深さまで潜る(深いほど暗い)。
+   色は「海の上(.above)」と「海の中」の2組を明示して切り替える */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+:root {
+  color-scheme: dark;
+  --shallow: #1877a6; --abyss: #090613; --ink: #eef2ff; --dim: #bcc8e4;
+  --glow: #ff7ab8; --on-glow: #2a0618; --halo: rgba(255,122,184,.45); --lumen: #7fe6dc; --panel: rgba(255,255,255,.06); --line: rgba(255,255,255,.17);
+  --display: "Dela Gothic One", "Noto Sans SC", "PingFang SC", sans-serif;
+  --body: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --d: 0; --sea: color-mix(in oklab, var(--shallow), var(--abyss) calc(var(--d) * 100%)); --page: var(--sea);
+}
+:root.above {
+  color-scheme: light;
+  --ink: #0c2b47; --dim: #1f4567; --glow: #b0125f; --on-glow: #fff; --lumen: #064a5c;
+  --panel: rgba(255,255,255,.62); --line: rgba(12,43,71,.24); --page: #b5e2fa;
+}
+:root.magma {   /* 全部「はい」連打の限界突破: 海底の下、マグマの配色 */
+  --ink: #fff3ea; --dim: #efcdbd; --glow: #ffb53d; --on-glow: #2a0a00; --halo: rgba(255,110,20,.75); --lumen: #ffd9a8;
+  --panel: rgba(0,0,0,.3); --line: rgba(255,190,150,.28); --page: #100305;
+}
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; min-height: 100vh; color: var(--ink); font: 500 16px/1.75 var(--body); background: var(--page); transition: color .5s; }
+body.lock { overflow: hidden; }
+main { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 28px 20px 72px; }
+h1, h2, h3, p { margin: 0; } h1, h2, h3 { text-wrap: balance; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--lumen); outline-offset: 3px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- ───────── 背景: 空と海。.world が上へ流れ去ると海の中になる ───────── -->
+<style>
+#scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, var(--sea), color-mix(in oklab, var(--sea), var(--abyss) 62%)); }
+.rays { position: absolute; inset: 0 0 30% 0; opacity: calc(.9 - var(--d) * 1.7);
+  background: repeating-linear-gradient(102deg, rgba(255,255,255,.1) 0 46px, transparent 46px 130px);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent); mask-image: linear-gradient(180deg, #000, transparent); }
+.magma-layer { position: absolute; inset: 0; opacity: var(--m, 0);
+  background: radial-gradient(130% 60% at 50% 125%, #ffb347 0%, #f0621a 30%, #a82a0a 52%, rgba(90,14,6,.6) 75%, transparent 100%), linear-gradient(180deg, #100305, #2a0806 50%, #4a0d07); }
+.magma-layer::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; transform-origin: bottom;
+  background: radial-gradient(70% 100% at 50% 100%, rgba(255,214,120,.38), transparent 72%); animation: lava 2.6s ease-in-out infinite alternate; }
+@keyframes lava { to { opacity: .3; transform: scaleY(1.3); } }
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world { position: absolute; left: 0; right: 0; top: 0; height: 150vh; transition: transform 1.25s cubic-bezier(.55,0,.3,1); }
+:root:not(.above) .world { transform: translateY(-153vh); }
+.sky { position: absolute; left: 0; right: 0; top: 0; height: 80vh; background: linear-gradient(180deg, #7cc6f4, #b5e2fa 48%, #e8f8fe 86%, #f7fdff); }
+.sun { position: absolute; top: 7vh; right: 7%; width: 78px; height: 78px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 60px 30px rgba(255,255,255,.8), 0 0 170px 95px rgba(255,249,214,.55); }
+.cloud { position: absolute; width: 150px; height: 30px; border-radius: 30px; background: #fff; opacity: .9; animation: float 34s ease-in-out infinite alternate; }
+.cloud::before, .cloud::after { content: ""; position: absolute; border-radius: 50%; background: #fff; }
+.cloud::before { left: 22px; top: -18px; width: 56px; height: 44px; }
+.cloud::after { left: 64px; top: -28px; width: 64px; height: 56px; }
+.c1 { top: 24vh; left: 58%; } .c2 { top: 46vh; left: 6%; transform: scale(.7); opacity: .75; animation-duration: 46s; } .c3 { top: 60vh; left: 72%; transform: scale(.5); opacity: .6; animation-duration: 58s; }
+.sea { position: absolute; left: 0; right: 0; top: 80vh; bottom: 0; background: linear-gradient(180deg, #8fdcf1 0, #5fc0e4 20vh, var(--shallow) 100%); }
+.wave { position: absolute; left: 0; top: -17px; width: 200%; height: 18px; animation: drift 10s linear infinite; }
+.wave.far { top: -24px; animation-duration: 17s; animation-direction: reverse; }
+@keyframes drift { to { transform: translateX(-50%); } }
+@keyframes float { to { margin-left: 46px; } }
+</style>
+<div id="scene" aria-hidden="true">
+  <div class="rays"></div>
+  <div class="magma-layer"></div>
+  <canvas id="fx"></canvas>
+  <div class="world">
+    <div class="sky"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i></div>
+    <div class="sea">
+      <svg class="wave far" viewBox="0 0 1200 40" preserveAspectRatio="none"><path fill="#c4effa" d="M0 20Q150 0 300 20T600 20T900 20T1200 20V40H0Z"/></svg>
+      <svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none"><path fill="#8fdcf1" d="M0 20Q150 2 300 20T600 20T900 20T1200 20V40H0Z"/></svg>
+    </div>
+  </div>
+</div>
+<main id="main">
+
+<!-- ───────── スタート画面 ───────── -->
+<style>
+.eyebrow { font-size: .8rem; letter-spacing: .28em; color: var(--lumen); }
+.hero h1 { font: 400 clamp(2.5rem, 12vw, 4.6rem)/1.08 var(--display); letter-spacing: .01em; margin: 10px 0 20px; }
+.hero h1 span { color: var(--glow); }
+.lede { max-width: 31em; font-size: 1.05rem; }
+.primary { display: inline-block; margin-top: 26px; padding: 15px 26px; border: 0; border-radius: 4px; cursor: pointer;
+  background: var(--glow); color: var(--on-glow); font-weight: 700; font-size: 1.05rem; text-decoration: none; box-shadow: 0 0 34px rgba(255,122,184,.38); }
+.primary:hover { filter: brightness(1.08); }
+.notes { margin: 26px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--dim); font-size: .9rem; }
+.notes li { padding-left: 1.1em; position: relative; }
+.notes li::before { content: ""; position: absolute; left: 0; top: .72em; width: 6px; height: 6px; border-radius: 50%; background: var(--lumen); }
+.section-title { font: 900 1.2rem/1.4 var(--body); letter-spacing: .04em; margin: 52px 0 14px; }
+.sheet { padding: 6px 16px 16px 18px; background: var(--panel); border-radius: 6px; }
+.sheet .section-title { margin-top: 12px; }
+.ladder { margin: 0; padding: 0; list-style: none; border-left: 2px solid var(--line); }
+.ladder li { display: grid; grid-template-columns: 5.6em 4em 1fr; gap: 10px; align-items: baseline; padding: 7px 12px; font-size: .92rem; color: var(--dim); position: relative; }
+.ladder li::before { content: ""; position: absolute; left: -6px; top: 1.05em; width: 10px; height: 2px; background: var(--line); }
+.ladder .pct { font-variant-numeric: tabular-nums; font-size: .82rem; }
+.ladder .zn { color: var(--ink); font-weight: 700; }
+.ladder li.here { color: var(--ink); background: linear-gradient(90deg, rgba(255,122,184,.2), transparent 85%); }
+.ladder li.here::before { left: -9px; top: .78em; width: 16px; height: 16px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 18px var(--glow); }
+.ladder li.here .zn { color: var(--glow); }
+</style>
+<section id="start">
+  <header class="hero">
+    <p class="eyebrow">潜入深海测一测的癖好测试</p>
+    <h1>特殊<span>癖好度</span><br>测试器</h1>
+    <p class="lede">回答约30道题（共五档），AI 会预测出你的10个癖好。再据此测出「你有多特殊」，最高100%。</p>
+    <button class="primary" id="btn-start" type="button">开始测试</button>
+    <ul class="notes">
+      <li>下一道题会随你的回答变化。从王道到相当小众，共约290种。</li>
+      <li>答题时在海面之上。答完最后一题，会一口气潜入到结果对应深度再公布。</li>
+      <li>回答只在本页内部计算，不会发送到任何地方。</li>
+    </ul>
+  </header>
+  <div class="sheet" style="margin-top:44px">
+  <h2 class="section-title">深度图表</h2>
+  <ol class="ladder">
+    <li><span class="pct">0〜9%</span><span class="zn">水面</span><span>清澈溪流的普通人</span></li>
+    <li><span class="pct">10〜24%</span><span class="zn">浅滩</span><span>走在王道上的行者</span></li>
+    <li><span class="pct">25〜39%</span><span class="zn">港湾</span><span>讲究派</span></li>
+    <li><span class="pct">40〜54%</span><span class="zn">近海</span><span>懂行的探索者</span></li>
+    <li><span class="pct">55〜69%</span><span class="zn">沼</span><span>沼的住民</span></li>
+    <li><span class="pct">70〜84%</span><span class="zn">深海</span><span>深海住民</span></li>
+    <li><span class="pct">85〜94%</span><span class="zn">海沟</span><span>业障深重的求道者</span></li>
+    <li><span class="pct">95〜100%</span><span class="zn">深渊</span><span>癖好的奇点</span></li>
+  </ol>
+  </div>
+</section>
+
+<!-- ───────── 質問画面 ───────── -->
+<style>
+.q-top { display: flex; align-items: baseline; gap: 14px; }
+.q-no { font: 400 2.6rem/1 var(--display); color: var(--glow); font-variant-numeric: tabular-nums; }
+.q-of { color: var(--dim); font-size: .85rem; }
+.bar { height: 3px; background: var(--line); margin: 14px 0 34px; }
+#quiz { transition: opacity .4s; } #quiz.leaving { opacity: 0; }
+.bar i { display: block; height: 100%; width: 0; background: var(--lumen); transition: width .5s ease; }
+#q-text { font: 700 clamp(1.35rem, 5.2vw, 1.85rem)/1.55 var(--body); min-height: 4.7em; }
+.answers { display: grid; gap: 10px; margin-top: 22px; }
+.answers button { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 4px; font-weight: 700; font-size: 1.02rem; transition: border-color .15s, background .15s, transform .15s; }
+.answers button:hover { border-color: var(--glow); background: rgba(255,122,184,.12); transform: translateX(4px); }
+.answers kbd { font: 400 .8rem/1 var(--display); color: var(--dim); width: 1.2em; }
+.q-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 22px; color: var(--dim); font-size: .85rem; }
+.ghost { background: none; border: 0; border-bottom: 1px solid var(--line); padding: 2px 0; cursor: pointer; color: var(--dim); }
+.ghost:hover { color: var(--ink); border-color: var(--ink); }
+.ghost:disabled { opacity: .35; cursor: default; }
+@media (hover: none) { .key-hint { display: none; } }
+</style>
+<section id="quiz" hidden>
+  <div class="q-top"><span class="q-no" id="q-no">Q01</span><span class="q-of" id="q-of">共约30题。结果要潜到海里才知道</span></div>
+  <div class="bar"><i id="q-bar"></i></div>
+  <div aria-live="polite"><h2 id="q-text"></h2></div>
+  <div class="answers" id="answers">
+    <button type="button" data-v="1"><kbd>1</kbd>是</button>
+    <button type="button" data-v="0.5"><kbd>2</kbd>大概是·有一部分是</button>
+    <button type="button" data-v="0"><kbd>3</kbd>不知道</button>
+    <button type="button" data-v="-0.5"><kbd>4</kbd>大概不是·不太算</button>
+    <button type="button" data-v="-1"><kbd>5</kbd>不是</button>
+  </div>
+  <div class="q-foot">
+    <button type="button" class="ghost" id="btn-back">回到上一题</button>
+    <span class="key-hint">也可以用键盘 1〜5 作答</span>
+  </div>
+</section>
+
+<!-- ───────── 結果画面 ───────── -->
+<style>
+.score-label { font: 900 1.2rem/1.2 var(--body); letter-spacing: .04em; margin-top: 6px; }
+.score { font: 400 clamp(5.2rem, 27vw, 9.5rem)/1 var(--display); color: var(--glow); font-variant-numeric: tabular-nums; text-shadow: 0 0 46px var(--halo); margin: 4px 0 6px -4px; }
+.score small { font-size: .38em; margin-left: .06em; }
+.rank-title { font: 900 clamp(1.45rem, 6vw, 1.9rem)/1.35 var(--body); letter-spacing: .03em; }
+.rank-title em { font-style: normal; color: var(--lumen); font-size: .62em; font-weight: 700; letter-spacing: .12em; display: block; margin-bottom: 2px; }
+.rank-note { margin-top: 10px; max-width: 30em; }
+.caution { margin-top: 12px; color: var(--dim); font-size: .9rem; }
+.picks { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.pick { display: grid; grid-template-columns: 2.3em 1fr; gap: 4px 12px; padding: 16px 0; border-top: 1px solid var(--line); }
+.pick .no { font: 400 1.25rem/1.4 var(--display); color: var(--dim); font-variant-numeric: tabular-nums; }
+.pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pick h3 { font-size: 1.12rem; line-height: 1.4; }
+.tier { font: 400 .72rem/1 var(--display); padding: 5px 7px 4px; border: 1px solid var(--line); border-radius: 3px; letter-spacing: .06em; }
+.tier-R { border-color: var(--lumen); color: var(--lumen); }
+.tier-SR { border-color: var(--glow); color: var(--glow); }
+.tier-SSR { background: rgba(255,122,184,.22); border-color: var(--glow); color: #ffd3e7; }
+.tier-UR { background: var(--glow); border-color: var(--glow); color: var(--on-glow); }
+.cat { font-size: .78rem; color: var(--dim); }
+.pick-desc { color: var(--dim); font-size: .92rem; margin-top: 2px; }
+.conf { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: .8rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.conf span { flex: 1; max-width: 220px; height: 4px; background: var(--line); }
+.conf i { display: block; height: 100%; background: var(--lumen); }
+.legend { color: var(--dim); font-size: .82rem; margin-top: 10px; }
+.cats { display: grid; gap: 8px; }
+.cats div { display: grid; grid-template-columns: 8.6em 1fr 2.2em; gap: 10px; align-items: center; font-size: .88rem; }
+.cats span { height: 8px; background: var(--line); }
+.cats i { display: block; height: 100%; background: linear-gradient(90deg, var(--lumen), var(--glow)); }
+.cats b { font-weight: 500; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+.share-box { padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+#share-text { white-space: pre-wrap; font-size: .92rem; overflow-wrap: anywhere; }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
+.share-row .primary { margin-top: 0; padding: 11px 20px; font-size: .98rem; }
+.check { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--dim); cursor: pointer; margin-top: 12px; }
+.check input { width: 18px; height: 18px; accent-color: var(--glow); }
+.outline { padding: 10px 18px; background: none; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; font-weight: 700; }
+.outline:hover { border-color: var(--ink); }
+details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 52px; }
+summary { cursor: pointer; padding: 16px 0; font: 900 1.05rem/1.4 var(--body); letter-spacing: .03em; }
+.review { margin: 0; padding: 0 0 16px; list-style: none; display: grid; gap: 14px; counter-reset: q; }
+.review li { display: grid; gap: 6px; counter-increment: q; font-size: .92rem; }
+.review label::before { content: "Q" counter(q) "　"; color: var(--dim); }
+.review select { width: min(100%, 17em); padding: 6px 8px; background: #1a1830; border: 1px solid var(--line); border-radius: 4px; }
+.fine { margin-top: 30px; color: var(--dim); font-size: .8rem; }
+.again { margin-top: 28px; }
+.more { margin-top: 22px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; display: grid; gap: 12px; justify-items: start; }
+.more p { font-size: .92rem; }
+.ad { margin-top: 52px; }
+.ad-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-weight: 700; }
+.ad-copy { text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+.ad-tag { flex: none; padding: 1px 9px; border: 1px solid var(--dim); border-radius: 3px; color: var(--dim); font-size: .75rem; letter-spacing: .12em; }
+.ad-box { margin-top: 14px; width: min(100%, 336px); aspect-ratio: 1 / 1; display: grid; place-items: center; text-align: center;
+  background: var(--panel); border: 1px dashed var(--dim); border-radius: 4px; color: var(--dim); font-size: .85rem; overflow: hidden; }
+#image-preview { display: block; width: 100%; max-width: 380px; margin: 18px 0 10px; border: 1px solid var(--line); border-radius: 4px; }
+.mute h3 { color: var(--dim); }
+/* 潜っている間は見出しだけ。到着したら残りが浮かび上がる */
+#result.pending .after { display: none; }
+#result.arrived .after > * { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
+#result.arrived .after > :nth-child(2) { animation-delay: .1s; } #result.arrived .after > :nth-child(3) { animation-delay: .2s; }
+#result.arrived .after > :nth-child(n+4) { animation-delay: .3s; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+main.shake { animation: shake .45s linear 3; }
+main.quake { animation: shake .38s linear infinite; }
+@keyframes shake { 20% { transform: translate(-7px, 3px); } 40% { transform: translate(6px, -4px); } 60% { transform: translate(-5px, -2px); } 80% { transform: translate(5px, 3px); } }
+.skip { position: fixed; z-index: 2; right: 20px; bottom: 20px; padding: 8px 14px; background: rgba(9,6,19,.45); border: 1px solid var(--line); border-radius: 99px; color: var(--ink); cursor: pointer; font-size: .85rem; }
+</style>
+<section id="result" hidden>
+  <p class="eyebrow" id="res-eyebrow">测试结果</p>
+  <p class="score-label">你的特殊癖好度</p>
+  <p class="score"><span id="score-num">0</span><small id="score-unit">%</small></p>
+  <h2 class="rank-title" id="rank-title"></h2>
+  <div class="after">
+    <div>
+      <p class="rank-note" id="rank-note"></p>
+      <p class="caution" id="low-note" hidden>没能读出明确的喜好。「不知道」或「不是」的回答太多时会比较难预测。</p>
+    </div>
+    <div>
+      <h2 class="section-title">深度图表</h2>
+      <ol class="ladder" id="ladder"></ol>
+    </div>
+    <div>
+      <h2 class="section-title">AI 预测出的你的癖好</h2>
+      <ol class="picks" id="picks"></ol>
+      <p class="legend">稀有度分五档：N（王道）→ R → SR → SSR → UR（超级小众）。确信度表示 AI 从你的回答中得出的自信程度。</p>
+      <div class="more" id="more-box">
+        <p>如果预测得不太对，可以再加10道题来缩小范围。答完后会再次潜入并重新给出结果。</p>
+        <button type="button" class="outline" id="btn-more">再答10题提高精度</button>
+        <span class="legend" id="more-msg" role="status" style="margin:0"></span>
+      </div>
+    </div>
+    <div id="cats-wrap">
+      <h2 class="section-title">各类别倾向</h2>
+      <div class="cats" id="cats"></div>
+    </div>
+    <div>
+      <h2 class="section-title">分享结果</h2>
+      <div class="share-box">
+        <p id="share-text"></p>
+        <label class="check" for="share-names" id="share-names-row"><input type="checkbox" id="share-names" checked>附上预测出的癖好名称（前3个）</label>
+        <div class="share-row">
+          <a class="primary" id="share-link" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener">分享到 X（Twitter）</a>
+          <button type="button" class="outline" id="btn-copy">复制文案</button>
+          <span class="legend" id="copy-msg" role="status"></span>
+        </div>
+      </div>
+      <h2 class="section-title">把结果存成一张图片</h2>
+      <div class="share-box">
+        <p class="legend" style="margin:0">把特殊癖好度、深度图表、预测出的癖好、各类别倾向，整理成一张长图。</p>
+        <div class="share-row">
+          <button type="button" class="primary" id="btn-image">保存为图片</button>
+          <span class="legend" id="image-msg" role="status"></span>
+        </div>
+        <div id="image-out" hidden>
+          <img id="image-preview" alt="汇总成一张的测试结果图片">
+          <p class="legend" style="margin:0">若无法保存，请长按这张图片（电脑上右键）保存。</p>
+        </div>
+      </div>
+      <details>
+        <summary>回看·修改自己的回答</summary>
+        <p class="legend" style="margin:0 0 14px">修改答案后，会用同样的题目重新计算结果。</p>
+        <ol class="review" id="review"></ol>
+      </details>
+      <button type="button" class="outline again" id="btn-again">回到海面，再测一次</button>
+      <p class="fine">这是一个娱乐向测试。稀有度与特殊癖好度是本站自定的参考值，并非统计或医学分类。内容均以成年人之间相互同意或虚构为前提的喜好。</p>
+    </div>
+  </div>
+</section>
+
+</main>
+<button type="button" class="skip" id="btn-skip" hidden>跳过动画</button>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="card.js"></script>
+<script>
+// 画面の制御。推測の中身は engine.js、性癖と質問のデータは data.js
+const SITE_URL = "https://tokushu-seiheki-cn.pages.dev/";   // 定下公开地址后填这里，会加到投稿文案末尾
+const ANSWERS = [[1, "是"], [0.5, "大概是·有一部分是"], [0, "不知道"], [-0.5, "大概不是·不太算"], [-1, "不是"]];
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// qa: [質問id, 回答, 答えるまでにかかったミリ秒] の並び / cur: いま出している質問 / limit: 何問まで聞くか
+const MORE_STEP = 10, MORE_MAX = 60;   // 「あと10問」で増やす数と、質問数の上限
+let state = { screen: "start", qa: [], cur: null, names: true, limit: Engine.MAX_Q };
+let shareText = "", lastRes = null, diveRun = 0, shownAt = 0;
+
+function show(name) {
+  state.screen = name;
+  for (const id of ["start", "quiz", "result"]) $(id).hidden = id !== name;
+  window.scrollTo(0, 0);
+}
+// 画面の暗さ。0=水面のすぐ下、1=深淵。特殊性癖度(0〜100)から決める
+const setDepth = d => root.style.setProperty("--d", Math.max(0, Math.min(1, d)).toFixed(3));
+const depthOf = score => 0.1 + 0.9 * score / 100;
+// 同じボタンだけで押し通した人には特別な結果を出す。
+// 全部「いいえ」→ 嘘つき / 全部「はい」を連打(1問あたり平均2秒未満)→ 限界突破してマグマへ
+const MASH_MS = 2000;
+const special = () => {
+  const qa = state.qa;
+  if (qa.length < Engine.MIN_Q) return null;
+  if (qa.every(x => x[1] === -1)) return "liar";
+  if (qa.every(x => x[1] === 1 && x[2] >= 0) && qa.reduce((t, x) => t + x[2], 0) / qa.length < MASH_MS) return "magma";
+  return null;
+};
+const setMagma = m => { root.classList.toggle("magma", m > .35); root.style.setProperty("--m", Math.max(0, Math.min(1, m)).toFixed(3)); };
+
+function renderQuestion() {
+  const n = state.qa.length;
+  $("q-no").textContent = "Q" + String(n + 1).padStart(2, "0");
+  $("q-bar").style.width = Math.min(100, n / state.limit * 100) + "%";
+  $("q-of").textContent = state.limit > Engine.MAX_Q
+    ? `追加题目（到第 ${state.limit} 题为止）。答完会再潜入一次`
+    : "共约30题。结果要潜到海里才知道";
+  $("q-text").textContent = Engine.questions[state.cur].text;
+  $("btn-back").disabled = n === 0;
+  shownAt = performance.now();
+}
+
+// 海の上(質問画面)に戻す
+function surface() {
+  diveRun++;
+  fxStop();
+  root.classList.add("above");
+  setMagma(0); fx.ember = false;
+  $("main").classList.remove("shake", "quake");
+  document.body.classList.remove("lock");
+  $("btn-skip").hidden = true;
+  $("quiz").classList.remove("leaving");
+}
+function begin() {
+  surface();
+  state = { screen: "quiz", qa: [], cur: null, names: state.names, limit: Engine.MAX_Q };
+  state.cur = Engine.next(state.qa, Math.random, state.limit);
+  show("quiz");
+  renderQuestion();
+}
+// 結果を見たあとで、質問を10問追加して続きから答える
+function more() {
+  const limit = Math.min(MORE_MAX, state.limit + MORE_STEP);
+  const q = limit > state.qa.length ? Engine.next(state.qa, Math.random, limit) : null;
+  if (!q) { $("more-msg").textContent = "已经没有可以继续确认的题目了。"; return; }
+  surface();
+  state.limit = limit;
+  state.cur = q;
+  show("quiz");
+  renderQuestion();
+}
+
+function answer(v) {
+  if (state.screen !== "quiz" || !state.cur) return;
+  state.qa.push([state.cur, v, Math.round(performance.now() - shownAt)]);
+  state.cur = Engine.next(state.qa, Math.random, state.limit);
+  if (state.cur) renderQuestion(); else dive();
+}
+
+function back() {
+  if (!state.qa.length || state.screen !== "quiz") return;
+  state.cur = state.qa.pop()[0];
+  renderQuestion();
+}
+
+// ── 結果の中身 ──
+// 特別な結果の文面。picks は [名前, レア度, 説明, 確信度]
+const SPECIAL = {
+  liar: {
+    num: "？？？", unit: false,
+    title: "<em>深度：无法测定</em>你在撒谎吧？",
+    note: "装清纯是没用的哦。没有人能对所有问题都回答「不是」。越想藏着什么的人，往往把它沉在越深的地方。于是，我把你带到了深度图表之外、海底的最深处。",
+    row: ["无法测定", "海底", "假装清纯"],
+    picks: [["假装清纯", "UR", "不管问什么都用「不是」硬顶过去", 100], ["秘密主义", "SSR", "真正的喜好，绝对不告诉 AI", 99], ["喜欢试探 AI", "SR", "全按同一个按钮，看看会怎样", 98]],
+    rest: ["04〜10 保持沉默", "在你老实回答之前，剩下的7个无法公开。"],
+    share: "在特殊癖好度测试里全部答「不是」，被 AI 看穿了：「你在撒谎吧？装清纯是没用的哦」\n特殊癖好度【无法测定】深度：海底\n#特殊癖好度测试",
+    again: "回到海面，这次老实回答"
+  },
+  magma: {
+    num: "999", unit: true,
+    title: "<em>深度：岩浆（突破极限）</em>靠连点一路到地底的人",
+    note: "你把「是」全部连点了吧？本该最高100%的深度图表被你击穿，一路到达了海底之下的岩浆房。全类别制霸，与其说是癖好，不如说只是连点而已。",
+    row: ["突破极限", "岩浆", "连点之王"],
+    picks: [["全肯定", "UR", "被问到的东西，先全部「是」", 100], ["连点控", "SSR", "只要有按钮，就想先连点", 99], ["不读题主义", "SR", "不读题目直接作答才是流派", 98]],
+    rest: ["04〜10 是「剩下的全部」", "因为全部「是」，理论上登记的所有癖好都符合。"],
+    share: "在特殊癖好度测试里把「是」全部连点，突破极限一路到达了岩浆\n特殊癖好度【999%】深度：岩浆\n#特殊癖好度测试",
+    again: "回到海面，这次好好读题再答"
+  }
+};
+// 限界突破したあとの深さ(100より先)の呼び名
+const BEYOND = [{ min: 100, name: "海底" }, { min: 125, name: "地壳" }, { min: 160, name: "地幔" }, { min: 195, name: "岩浆" }];
+
+// X の文字数は全角を2と数えて280まで。URLは23固定
+const weight = s => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 0x2fff ? 2 : 1), 0);
+function buildShare() {
+  const res = lastRes, sp = SPECIAL[special()];
+  const make = names => sp ? sp.share
+    : ["我在特殊癖好度测试里做了测试",
+       `特殊癖好度【${res.score}%】深度：${res.zone.name}`,
+       `称号「${res.zone.title}」`,
+       names.length ? "AI 预测出的癖好：" + names.join("、") : "",
+       "#特殊癖好度测试"].filter(Boolean).join("\n");
+  let names = state.names && !sp ? res.picks.slice(0, 3).map(p => p.name) : [];
+  const limit = 280 - (SITE_URL ? 24 : 0);
+  while (names.length && weight(make(names)) > limit) names.pop();
+  shareText = make(names);
+  $("share-text").textContent = shareText + (SITE_URL ? "\n" + SITE_URL : "");
+  $("share-link").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText + (SITE_URL ? "\n" + SITE_URL : "") + "\nhttps://x.com/yl5acr/status/2133855136086921610") + "&quote_tweet_id=2133855136086921610";
+}
+
+const pickRow = (no, name, tier, cat, desc, pct) => `<li class="pick"><span class="no">${no}</span><div>
+  <div class="pick-head"><h3>${esc(name)}</h3><span class="tier tier-${tier}" title="稀有度">${tier}</span><span class="cat">${esc(cat)}</span></div>
+  <p class="pick-desc">${esc(desc)}</p>
+  <div class="conf"><span><i style="width:${pct}%"></i></span>确信度 ${pct}%</div></div></li>`;
+
+// 見出し(数字・称号)を最終的な内容にする
+function setHeader() {
+  const res = lastRes, mode = special(), sp = SPECIAL[mode];
+  $("res-eyebrow").textContent = "测试结果";
+  $("score-num").textContent = sp ? sp.num : res.score;
+  $("score-unit").hidden = sp ? !sp.unit : false;
+  $("rank-title").innerHTML = sp ? sp.title : `<em>深度：${esc(res.zone.name)}</em>${esc(res.zone.title)}`;
+  setDepth(sp ? 1 : depthOf(res.score));
+  setMagma(mode === "magma" ? 1 : 0);
+}
+
+// 見出しより下をすべて描く
+function fillResult() {
+  const res = lastRes = Engine.result(state.qa), sp = SPECIAL[special()];
+  $("rank-note").textContent = sp ? sp.note : res.zone.note;
+  $("low-note").hidden = !!sp || res.picks[0].p >= 0.4;
+
+  $("ladder").innerHTML = Engine.ZONES.map((z, i) => {
+    const max = i + 1 < Engine.ZONES.length ? Engine.ZONES[i + 1].min - 1 : 100, here = !sp && z === res.zone;
+    return `<li${here ? ' class="here"' : ""}><span class="pct">${z.min}〜${max}%</span><span class="zn">${esc(z.name)}</span><span>${esc(z.title)}${here ? "　← 你" : ""}</span></li>`;
+  }).join("") + (sp ? `<li class="here"><span class="pct">${sp.row[0]}</span><span class="zn">${sp.row[1]}</span><span>${sp.row[2]}　← 你</span></li>` : "");
+
+  $("picks").innerHTML = sp
+    ? sp.picks.map((p, i) => pickRow("0" + (i + 1), p[0], p[1], "特别名额", p[2], p[3])).join("") +
+      `<li class="pick mute"><span class="no">04</span><div><div class="pick-head"><h3>${sp.rest[0]}</h3></div><p class="pick-desc">${sp.rest[1]}</p></div></li>`
+    : res.picks.map((p, i) => pickRow(String(i + 1).padStart(2, "0"), p.name, p.tier, p.catLabel, p.s, Math.round(p.p * 100))).join("");
+
+  $("cats-wrap").hidden = !!sp;
+  $("cats").innerHTML = res.cats.slice().sort((a, b) => b.v - a.v).map(c => {
+    const pct = Math.round(c.v * 100);
+    return `<div>${esc(c.label)}<span><i style="width:${pct}%"></i></span><b>${pct}</b></div>`;
+  }).join("");
+
+  $("review").innerHTML = state.qa.map(([qid, a], i) =>
+    `<li><label for="rev-${i}">${esc(Engine.questions[qid].text)}</label><select id="rev-${i}" data-i="${i}">` +
+    ANSWERS.map(([v, t]) => `<option value="${v}"${v === a ? " selected" : ""}>${t}</option>`).join("") + `</select></li>`).join("");
+
+  $("image-out").hidden = true; $("image-msg").textContent = "";   // 前の結果の画像は消す
+  $("more-msg").textContent = state.qa.length >= MORE_MAX ? `最多只能答到 ${MORE_MAX} 题。` : "";
+  $("btn-more").hidden = state.qa.length >= MORE_MAX;
+  $("share-names-row").hidden = !!sp;
+  $("share-names").checked = state.names;
+  $("btn-again").textContent = sp ? sp.again : "回到海面，再测一次";
+  buildShare();
+}
+
+// ── 結果を1枚の画像にする(描くのは card.js) ──
+function cardModel() {
+  const res = lastRes, mode = special(), sp = SPECIAL[mode];
+  const plain = html => html.replace(/<em>.*?<\/em>/, "");
+  const ladder = Engine.ZONES.map((z, i) => ({
+    pct: `${z.min}〜${i + 1 < Engine.ZONES.length ? Engine.ZONES[i + 1].min - 1 : 100}%`, name: z.name, title: z.title, here: !sp && z === res.zone }));
+  if (sp) ladder.push({ pct: sp.row[0], name: sp.row[1], title: sp.row[2], here: true });
+  return {
+    num: sp ? sp.num : String(res.score), unit: sp ? sp.unit : true,
+    zone: sp ? sp.row[1] + (mode === "magma" ? "（限界突破）" : "（測定不能）") : res.zone.name,
+    title: sp ? plain(sp.title) : res.zone.title, note: sp ? sp.note : res.zone.note,
+    depth: sp ? 1 : depthOf(res.score), magma: mode === "magma", ladder,
+    picks: sp ? sp.picks.map((p, i) => ({ no: "0" + (i + 1), name: p[0], tier: p[1], cat: "特別枠", desc: p[2], pct: p[3] }))
+              : res.picks.map((p, i) => ({ no: String(i + 1).padStart(2, "0"), name: p.name, tier: p.tier, cat: p.catLabel, desc: p.s, pct: Math.round(p.p * 100) })),
+    rest: sp ? sp.rest : null,
+    cats: sp ? null : res.cats.slice().sort((a, b) => b.v - a.v).map(c => ({ label: c.label, pct: Math.round(c.v * 100) })),
+    url: SITE_URL
+  };
+}
+// 保存の機能が使えるときだけ中身が入る(使えない表示では、画像を出して長押しで保存してもらう)
+let saver = null, imageUrl = "";
+window.claude?.use?.("downloads").then(d => { saver = d; }).catch(() => {});
+async function saveImage() {
+  const msg = $("image-msg");
+  msg.textContent = "正在生成图片…";
+  let blob;
+  try { blob = await ResultCard.render(cardModel()); }
+  catch { msg.textContent = "图片生成失败。请重新打开页面后再试一次。"; return; }
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
+  imageUrl = URL.createObjectURL(blob);
+  $("image-preview").src = imageUrl;
+  $("image-out").hidden = false;
+  if (!saver) { msg.textContent = "已在下方显示图片。"; return; }
+  try { await saver.save({ filename: "特殊癖好度测试 结果.png", data: blob }); msg.textContent = "已保存。"; }
+  catch (e) { msg.textContent = e && e.code === "declined" ? "已取消保存。图片显示在下方。" : "这里无法自动保存。请从下方的图片处保存。"; }
+}
+
+// 演出なしで結果を出す(ページ更新後の復元、回答の修正、動きを減らす設定のとき)
+function showResultNow(revealAnim) {
+  root.classList.remove("above");
+  document.body.classList.remove("lock");
+  $("btn-skip").hidden = true;
+  $("quiz").classList.remove("leaving");
+  $("main").classList.remove("shake", "quake");
+  fillResult();
+  setHeader();
+  if (state.screen !== "result") show("result");
+  for (const id of ["start", "quiz"]) $(id).hidden = true;
+  $("result").hidden = false;
+  $("result").classList.remove("pending");
+  $("result").classList.toggle("arrived", !!revealAnim);
+  const mode = special();
+  fx.marks = false; fx.speed = 0; fx.ember = mode === "magma"; fx.cur = mode ? 100 : lastRes.score;
+  if (!reduced) fxStart();
+}
+
+// ── 潜る演出 ──
+// 水面をくぐり、特殊性癖度の深さまで数字を刻みながら沈む。深い結果ほど長く、暗くなる。
+// 全部「いいえ」: 水面で止まってから海底へ引きずり込まれる
+// 全部「はい」: 100%の深淵で止まったあと、限界突破して海底を突き破り、マグマまで落ちる
+function dive() {
+  if (reduced) return showResultNow(false);
+  const run = ++diveRun;
+  const mode = special(), liar = mode === "liar", magma = mode === "magma";
+  state.screen = "result";
+  fillResult();
+  const target = mode ? 100 : lastRes.score;
+  const FLIP = 650, SINK = 1000;                       // 水面が画面を通過する時刻 / 沈みはじめる時刻(ms)
+  const HOLD = liar ? 2600 : 0;                        // 全部いいえ: いったん水面で止まる
+  const DUR = liar ? 2400 : magma ? 3600 : 1400 + 3800 * target / 100;
+  const HOLD2 = 2300, DUR2 = 3600;                     // 全部はい: 深淵で止まる時間 / 限界突破して落ちる時間
+  const inOut = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const ease = liar ? k => k * k * k : inOut;
+
+  window.scrollTo(0, 0);
+  document.body.classList.add("lock");
+  $("quiz").classList.add("leaving");
+  $("btn-skip").hidden = false;
+  fx.marks = true; fx.cur = 0; fx.speed = 0; fx.ember = false;
+  fxStart();
+
+  const t0 = performance.now();
+  let flipped = false, prev = 0, prevT = t0, zoneName = "";
+  const label = z => { if (z !== zoneName) { zoneName = z; $("rank-title").innerHTML = `<em>深度：${esc(z)}</em>　`; } };
+  const frame = t => {
+    if (run !== diveRun) return;
+    const e = t - t0;
+    if (!flipped && e >= FLIP) {
+      flipped = true;
+      root.classList.remove("above");               // ここから海の中の配色
+      setDepth(depthOf(0));
+      for (const id of ["start", "quiz"]) $(id).hidden = true;
+      $("result").hidden = false;
+      $("result").classList.add("pending");
+      $("result").classList.remove("arrived");
+      $("res-eyebrow").textContent = "潜航中";
+      $("score-num").textContent = "0";
+      $("score-unit").hidden = false;
+      $("rank-title").innerHTML = "<em>深度：水面</em>　";
+    }
+    if (flipped && e >= SINK) {
+      const s = e - SINK;
+      let cur = 0;
+      if (s < HOLD) {                                  // 全部いいえ: 「一般人」と出かかって…
+        $("rank-title").innerHTML = s < 1100 ? "<em>深度：水面</em>清澈溪流的普通人……？" : "<em>……</em>你在撒谎吧？";
+      } else if (s < HOLD + DUR || !magma) {           // ふつうに沈む
+        const k = Math.min(1, (s - HOLD) / DUR);
+        cur = target * ease(k);
+        if (liar) {
+          $("main").classList.add("shake");
+          $("score-num").textContent = k > .9 ? "？？？" : Math.round(cur);
+          $("rank-title").innerHTML = "<em>装清纯是没用的哦</em>你在撒谎吧？";
+        } else {
+          $("score-num").textContent = Math.round(cur);
+          label(Engine.zoneOf(Math.round(cur)).name);
+        }
+        setDepth(depthOf(cur));
+        if (k >= 1 && !magma) return arrive(run);
+      } else {                                         // 全部はい: 100%で止まって…限界突破
+        const s2 = s - HOLD - DUR;
+        cur = 100;
+        if (s2 < HOLD2) {
+          zoneName = "";
+          $("score-num").textContent = "100";
+          $("rank-title").innerHTML = s2 < 1000 ? "<em>深度：深渊</em>癖好的奇点……" : "<em>警告：测量极限</em>……你还要往下沉吗？";
+          if (s2 >= 1000) $("main").classList.add("quake");
+        } else {
+          const k = Math.min(1, (s2 - HOLD2) / DUR2);
+          cur = 100 + 100 * inOut(k);
+          $("res-eyebrow").textContent = "突破极限";
+          $("score-num").textContent = Math.round(100 + (cur - 100) * 8.99);
+          label(BEYOND.filter(z => cur >= z.min).pop().name);
+          setMagma((cur - 108) / 60);                  // 海底を抜けるあたりから赤く染まる
+          fx.ember = cur > 130;
+          if (k >= 1) return arrive(run);
+        }
+      }
+      const dt = Math.max(1, t - prevT) / 1000;
+      fx.speed = (cur - prev) / dt; fx.cur = cur; prev = cur; prevT = t;
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+function arrive(run) {
+  if (run !== diveRun) return;
+  diveRun++;
+  showResultNow(true);
+}
+
+// 泡と、通り過ぎていく深度の目盛り
+const fx = { el: $("fx"), ctx: $("fx").getContext("2d"), parts: [], w: 0, h: 0, cur: 0, speed: 0, marks: false, ember: false, on: false, last: 0 };
+function fxResize() {
+  const r = Math.min(devicePixelRatio || 1, 2);
+  fx.w = innerWidth; fx.h = innerHeight;
+  fx.el.width = fx.w * r; fx.el.height = fx.h * r;
+  fx.ctx.setTransform(r, 0, 0, r, 0, 0);
+}
+function fxStart() {
+  if (fx.on) return;
+  fxResize();
+  if (!fx.parts.length) for (let i = 0; i < 46; i++) fx.parts.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 4.5, v: 14 + Math.random() * 40, ph: Math.random() * 6.3 });
+  fx.on = true; fx.last = performance.now();
+  requestAnimationFrame(fxFrame);
+}
+function fxStop() { fx.on = false; fx.ctx.clearRect(0, 0, fx.w, fx.h); }
+function fxFrame(t) {
+  if (!fx.on) return;
+  const c = fx.ctx, dt = Math.min(.05, (t - fx.last) / 1000);
+  fx.last = t;
+  c.clearRect(0, 0, fx.w, fx.h);
+  const pxPerPct = fx.h / 13;                         // 1%ぶんの深さを画面の何pxで見せるか
+  const rush = fx.speed * pxPerPct;                   // 沈む速さ(px/秒)。速いほど泡が上へ流れる
+  const fade = fx.ember ? 1.7 : 1 - .55 * Math.min(1, fx.cur / 100);   // 深いほど泡は少なく見える。マグマでは火の粉になる
+  const ink = fx.ember ? "255,176,70" : "255,255,255";
+  c.lineWidth = 1.2;
+  for (const p of fx.parts) {
+    p.y -= (p.v + rush * (.35 + p.r / 6)) * dt / fx.h;
+    if (p.y < -.03) { p.y = 1.03; p.x = Math.random(); }
+    const x = p.x * fx.w + Math.sin(t / 900 + p.ph) * 6, y = p.y * fx.h, a = (.16 + .07 * p.r) * fade;
+    const tail = Math.min(46, rush * .035 * (.5 + p.r / 5));
+    if (tail > 3) { c.strokeStyle = `rgba(${ink},${a * .4})`; c.beginPath(); c.moveTo(x, y + p.r); c.lineTo(x, y + p.r + tail); c.stroke(); }
+    c.strokeStyle = c.fillStyle = `rgba(${ink},${a})`;
+    c.beginPath(); c.arc(x, y, fx.ember ? p.r * .6 : p.r, 0, 6.3);
+    if (fx.ember) c.fill(); else c.stroke();
+  }
+  if (fx.marks) {
+    c.font = '700 13px "Noto Sans SC", sans-serif'; c.textAlign = "right";
+    for (const z of Engine.ZONES.concat(BEYOND)) {
+      if (!z.min) continue;
+      const y = fx.h * .74 + (z.min - fx.cur) * pxPerPct;
+      if (y < -20 || y > fx.h + 20) continue;
+      c.strokeStyle = "rgba(255,255,255,.3)"; c.setLineDash([3, 7]);
+      c.beginPath(); c.moveTo(0, y); c.lineTo(fx.w, y); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "rgba(255,255,255,.75)"; c.fillText(z.title ? `${z.name}　${z.min}%` : z.min > 100 ? z.name : `${z.name}　从这里开始突破极限`, fx.w - 18, y - 8);
+    }
+  }
+  requestAnimationFrame(fxFrame);
+}
+addEventListener("resize", () => { if (fx.on) fxResize(); });
+
+// ── 操作 ──
+$("btn-start").addEventListener("click", begin);
+$("btn-again").addEventListener("click", begin);
+$("btn-back").addEventListener("click", back);
+$("btn-skip").addEventListener("click", () => arrive(diveRun));
+$("answers").addEventListener("click", e => { const b = e.target.closest("button"); if (b) answer(+b.dataset.v); });
+addEventListener("keydown", e => {
+  if (state.screen !== "quiz" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = "12345".indexOf(e.key);
+  if (i >= 0) { e.preventDefault(); answer(ANSWERS[i][0]); }
+});
+$("review").addEventListener("change", e => {
+  const s = e.target.closest("select"); if (!s) return;
+  state.qa[+s.dataset.i][1] = +s.value;
+  showResultNow(false);
+});
+$("share-names").addEventListener("change", e => { state.names = e.target.checked; buildShare(); });
+$("btn-image").addEventListener("click", saveImage);
+$("btn-more").addEventListener("click", more);
+$("btn-copy").addEventListener("click", async () => {
+  const text = shareText + (SITE_URL ? "\n" + SITE_URL : "");
+  try { await navigator.clipboard.writeText(text); $("copy-msg").textContent = "已复制"; }
+  catch { $("copy-msg").textContent = "复制失败。请选中上方文案手动复制"; }
+});
+
+// ページが更新されても、途中の回答や結果を失わない
+function boot(saved) {
+  const ok = saved && Array.isArray(saved.qa) && saved.qa.every(x => Engine.questions[x[0]]);
+  if (ok && saved.screen === "quiz" && Engine.questions[saved.cur]) { state = { ...state, ...saved }; show("quiz"); renderQuestion(); }
+  else if (ok && saved.screen === "result" && saved.qa.length) { state = { ...state, ...saved, screen: "start" }; showResultNow(false); }
+}
+window.claude?.hot?.snapshot?.(() => state);
+if (window.claude?.hot?.ready) window.claude.hot.ready(d => boot(d)); else boot(window.claude?.hot?.data);
+</script>
+</body>
+</html>
